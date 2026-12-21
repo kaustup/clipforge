@@ -6,7 +6,9 @@ job over your network and downloads the finished clips.
 
 ## Build the APK
 
-Requires Node 20+, JDK 17 and the Android SDK (`ANDROID_HOME` set, e.g. `C:\Android\sdk`).
+Requires Node 20+, **JDK 21** (Capacitor 9 fails on Java 17 with
+`invalid source release: 21` — e.g. portable Temurin 21 in `tools\jdk21` with
+`JAVA_HOME` pointing at it) and the Android SDK (`ANDROID_HOME` set, e.g. `C:\Android\sdk`).
 
 ```powershell
 npm install

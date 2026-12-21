@@ -17,8 +17,10 @@ to the PC server over your Wi-Fi (port 8765).
 
 ## Quick start (PC)
 
-Requirements: **Python 3.12** and **ffmpeg/ffprobe on PATH**
-(`winget install Gyan.FFmpeg` on Windows).
+Requirements: **Python 3.12**, **ffmpeg/ffprobe on PATH**
+(`winget install Gyan.FFmpeg`), and on Windows the **Microsoft Visual C++
+Redistributable 2015–2022 x64** (Whisper's `ctranslate2` needs
+`MSVCP140.dll`/`VCRUNTIME140.dll` — subtitles fail without it).
 
 ```powershell
 .\run.ps1                 # creates .venv, installs deps, starts the server
