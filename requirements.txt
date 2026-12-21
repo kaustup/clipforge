@@ -1,0 +1,9 @@
+# ClipForge 2.0 — use Python 3.12 (faster-whisper / PySide6 wheels lag the newest CPython)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+yt-dlp>=2024.0
+faster-whisper>=1.0
+PySide6>=6.7
+qrcode[pil]>=7.4
+# Build-time only (for ClipForge.exe):  pyinstaller>=6.0
+# System requirement (not pip): ffmpeg + ffprobe on PATH  (winget install Gyan.FFmpeg)
