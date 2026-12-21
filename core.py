@@ -290,15 +290,26 @@ class Engine:
         if self._model is None:
             self._model = WhisperModel(cfg.get("model", "base"), device="cpu", compute_type="int8")
         lang = None if cfg.get("lang", "Auto-detect") == "Auto-detect" else cfg.get("lang")
+        # Decode the 16kHz PCM wav ourselves and pass samples, bypassing faster-whisper's
+        # av.open() path (PyAV 19 dropped the metadata_errors kwarg it passes).
+        audio = wav
+        try:
+            import wave as _wave
+            import numpy as _np
+            with _wave.open(str(wav), "rb") as wf:
+                frames = wf.readframes(wf.getnframes())
+                audio = _np.frombuffer(frames, dtype=_np.int16).astype(_np.float32) / 32768.0
+        except Exception:
+            audio = wav  # fall back to file-path decoding
         segs, info = self._model.transcribe(
-            str(wav), language=lang, word_timestamps=True, vad_filter=True,
+            audio, language=lang, word_timestamps=True, vad_filter=True,
             task="translate" if cfg.get("translate") else "transcribe")
         words, segments = [], []
         for s in segs:
             self.check_cancel()
-            segments.append({"start": s.start, "end": s.end, "text": s.text})
+            segments.append({"start": float(s.start), "end": float(s.end), "text": s.text})
             for w in (s.words or []):
-                words.append({"start": w.start, "end": w.end, "word": w.word.strip()})
+                words.append({"start": float(w.start), "end": float(w.end), "word": w.word.strip()})
             self.emit(min(70, 38 + int(32 * s.end / max(info.duration, 1))), "Transcribing")
         return words, segments, info.language
 
