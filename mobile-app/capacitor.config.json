@@ -1,0 +1,12 @@
+{
+  "appId": "com.clipforge.app",
+  "appName": "ClipForge",
+  "webDir": "../frontend",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
