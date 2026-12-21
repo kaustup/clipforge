@@ -18,7 +18,7 @@ for tool in ("yt-dlp.exe", "ffmpeg.exe", "ffprobe.exe"):
 
 hidden = ["core", "server", "desktop", "uvicorn.logging", "uvicorn.protocols.http.auto",
           "uvicorn.protocols.websockets.auto", "uvicorn.lifespan.on", "qrcode", "qrcode.image.pil"]
-for mod in ("faster_whisper", "ctranslate2", "yt_dlp"):
+for mod in ("faster_whisper", "ctranslate2", "yt_dlp", "curl_cffi"):
     try:
         d, b, h = collect_all(mod)
         datas += d; binaries += b; hidden += h

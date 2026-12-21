@@ -155,6 +155,14 @@ def _bundled(name: str):
     return None
 
 
+def yt_impersonate_args(url: str):
+    """Browser impersonation for YouTube: plain requests from many IPs now get
+    HTTP 429 bot-throttling, while an impersonated Chrome client passes.
+    Verified against real 429s; requires curl-cffi (bundled in yt-dlp.exe)."""
+    u = (url or "").lower()
+    return ["--impersonate", "chrome"] if ("youtube.com" in u or "youtu.be" in u) else []
+
+
 def resolve_tools():
     frozen = getattr(sys, "frozen", False)
     ytdlp_bin = _bundled("yt-dlp.exe") or shutil.which("yt-dlp") or shutil.which("yt_dlp")
@@ -267,6 +275,7 @@ def fetch_metadata(url: str, timeout: int = 60):
     if not tools["yt-dlp"]:
         raise RuntimeError("yt-dlp is not available. Install it with: pip install yt-dlp")
     p = subprocess.run([*tools["yt-dlp"], "--no-playlist", "-j", "--no-warnings",
+                        *yt_impersonate_args(url),
                         "--retries", "10", "--extractor-retries", "5", "--retry-sleep", "5", url],
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=timeout, creationflags=NOWIN)
@@ -372,6 +381,7 @@ class Engine:
                         if m:
                             self.emit(int(float(m.group(1)) * 0.3), base + "Downloading")
                     run([*tools["yt-dlp"], "--no-playlist", "--force-keyframes-at-cuts",
+                         *yt_impersonate_args(c.get("url", "")),
                          "--retries", "10", "--fragment-retries", "10", "--extractor-retries", "5",
                          "--retry-sleep", "5",
                          "--download-sections", f"*{a}-{b}", "-f", fmt,
