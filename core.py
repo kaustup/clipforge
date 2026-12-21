@@ -37,6 +37,22 @@ class JobCancelled(Exception):
     pass
 
 
+def friendly_error(e) -> str:
+    """Turn raw yt-dlp failures into an explanation a person can act on."""
+    msg = str(e)
+    low = msg.lower()
+    if "429" in msg or "too many requests" in low or "sign in to confirm" in low:
+        msg += ("\n\nYouTube rate-limited this connection (HTTP 429). This is YouTube "
+                "throttling your IP, not a bug in ClipForge. Wait a few minutes and press "
+                "Generate again — or use a VPN/different network, or upload the video file "
+                "directly.")
+    elif "private video" in low or "video unavailable" in low:
+        msg += "\n\nThat video is private, deleted, or region-locked for this connection."
+    elif "unsupported url" in low:
+        msg += "\n\nThat link is not a video page yt-dlp can read. Check the URL and try again."
+    return msg
+
+
 def to_seconds(ts: str) -> int:
     s = 0
     for p in ts.split(":"):
@@ -250,7 +266,8 @@ def fetch_metadata(url: str, timeout: int = 60):
     tools = resolve_tools()
     if not tools["yt-dlp"]:
         raise RuntimeError("yt-dlp is not available. Install it with: pip install yt-dlp")
-    p = subprocess.run([*tools["yt-dlp"], "--no-playlist", "-j", "--no-warnings", url],
+    p = subprocess.run([*tools["yt-dlp"], "--no-playlist", "-j", "--no-warnings",
+                        "--retries", "10", "--extractor-retries", "5", "--retry-sleep", "5", url],
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=timeout, creationflags=NOWIN)
     if p.returncode != 0:
@@ -355,6 +372,8 @@ class Engine:
                         if m:
                             self.emit(int(float(m.group(1)) * 0.3), base + "Downloading")
                     run([*tools["yt-dlp"], "--no-playlist", "--force-keyframes-at-cuts",
+                         "--retries", "10", "--fragment-retries", "10", "--extractor-retries", "5",
+                         "--retry-sleep", "5",
                          "--download-sections", f"*{a}-{b}", "-f", fmt,
                          "--merge-output-format", "mp4", "-o", "segment.%(ext)s",
                          c["url"]], on_dl, cwd=str(tmp), cancel=self.cancel)

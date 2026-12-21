@@ -147,7 +147,7 @@ def worker_loop():
                 job.update(status="cancelled", label="Cancelled by user.")
         except Exception as e:  # noqa: BLE001
             with JOB_LOCK:
-                job.update(status="error", label="Error", error=str(e)[:1200])
+                job.update(status="error", label="Error", error=core.friendly_error(e)[:1600])
         with JOB_LOCK:
             save_jobs()
         JOB_QUEUE.task_done()
@@ -195,7 +195,7 @@ def metadata(body: MetaIn):
     try:
         return core.fetch_metadata(body.url.strip())
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(400, str(e))
+        raise HTTPException(400, core.friendly_error(e))
 
 
 def public_job(j):
