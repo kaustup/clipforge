@@ -3,76 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1115">
-<title>CLIPFORGE — AI Video Clipper</title>
+<meta name="theme-color" content="#111113">
+<title>ClipForge — AI video clipper</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-<div class="grain" aria-hidden="true"></div>
-<canvas id="confetti" aria-hidden="true"></canvas>
 
 <header class="topbar">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#ffb25e"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5e7a"/>
-      </linearGradient></defs>
-      <rect x="4" y="4" width="56" height="56" rx="16" fill="#151823" stroke="url(#lg)" stroke-width="2.5"/>
-      <path d="M26 22 L44 32 L26 42 Z" fill="url(#lg)"/>
-      <path class="spark" d="M14 14 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z" fill="#ffd9ae"/>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="#3a3a40" stroke-width="2"/>
+      <path d="M12 10.5 L23 16 L12 21.5 Z" fill="#ff5c1a"/>
     </svg>
     <div>
-      <div class="wordmark">CLIP<span>FORGE</span></div>
-      <div class="tagline">AI VIDEO CLIPPER · PC + MOBILE</div>
+      <div class="wordmark">ClipForge</div>
+      <div class="tagline">AI video clipper for PC and mobile</div>
     </div>
   </div>
   <div class="top-actions">
-    <div class="status-pill" id="serverPill"><span class="dot"></span><span id="serverPillText">connecting…</span></div>
-    <button class="icon-btn" id="settingsBtn" title="Settings & connect phone" aria-label="Settings">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.63.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.37-1.51 1Z"/></svg>
+    <div class="status" id="serverPill"><span class="dot"></span><span id="serverPillText">Connecting</span></div>
+    <button class="icon-btn" id="settingsBtn" title="Settings and phone connection" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.63.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.37-1.51 1Z"/></svg>
     </button>
   </div>
 </header>
 
 <main class="layout">
   <!-- ======================= CREATE ======================= -->
-  <section class="panel create reveal" style="--d:.02s">
-    <div class="step-head"><span class="step-num">01</span><h2>Your video</h2></div>
+  <section class="panel create reveal">
+    <div class="sec-head"><span class="sec-num">01</span><h2>Source</h2></div>
 
     <div class="tabs" role="tablist">
-      <button class="tab active" data-source="url">🔗 &nbsp;Link</button>
-      <button class="tab" data-source="upload">⬆ &nbsp;Upload</button>
-      <button class="tab" data-source="local">💻 &nbsp;This PC</button>
+      <button class="tab active" data-source="url">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        Link</button>
+      <button class="tab" data-source="upload">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        Upload</button>
+      <button class="tab" data-source="local">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+        This PC</button>
     </div>
 
     <div class="source-pane" id="pane-url">
-      <label class="lbl" for="urlInput">YouTube (or any yt-dlp) link</label>
+      <label class="lbl" for="urlInput">YouTube link (any yt-dlp source works)</label>
       <div class="row">
         <input id="urlInput" class="field mono" type="url" placeholder="https://youtube.com/watch?v=…" autocomplete="off" spellcheck="false">
-        <button id="fetchBtn" class="btn ghost">Fetch info</button>
+        <button id="fetchBtn" class="btn">Fetch info</button>
       </div>
+      <div id="metaSkeleton" class="meta-card hidden"><div class="sk-thumb"></div><div class="sk-lines"><i></i><i></i><i></i></div></div>
       <div id="metaCard" class="meta-card hidden">
         <img id="metaThumb" alt="">
         <div class="meta-body">
           <div id="metaTitle" class="meta-title"></div>
-          <div id="metaSub" class="meta-sub"></div>
+          <div id="metaSub" class="meta-sub mono"></div>
           <div id="metaChapters" class="chapters"></div>
         </div>
       </div>
-      <div id="metaSkeleton" class="meta-card skeleton hidden"><div class="sk-thumb"></div><div class="sk-lines"><i></i><i></i><i></i></div></div>
     </div>
 
     <div class="source-pane hidden" id="pane-upload">
       <div id="dropzone" class="dropzone" tabindex="0">
-        <div class="dz-icon">🎬</div>
-        <div class="dz-title">Drop a video here, or tap to browse</div>
-        <div class="dz-sub" id="uploadName">MP4 · MKV · MOV · WebM — processed on your PC server</div>
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        <div class="dz-title">Drop a video here, or click to browse</div>
+        <div class="dz-sub" id="uploadName">MP4, MKV, MOV or WebM — processed on your PC server</div>
         <div class="dz-bar hidden" id="uploadBar"><i></i></div>
       </div>
       <input id="fileInput" type="file" accept="video/*,.mkv,.mov,.webm" hidden>
@@ -83,33 +82,37 @@
       <input id="localPath" class="field mono" type="text" placeholder="C:\Videos\interview.mp4" spellcheck="false">
     </div>
 
-    <div class="step-head"><span class="step-num">02</span><h2>Time ranges</h2>
+    <div class="sec-head"><span class="sec-num">02</span><h2>Time ranges</h2>
       <button id="chaptersBtn" class="mini-btn hidden">Split by chapters</button></div>
-    <label class="lbl" for="rangesInput">One per line · <span class="mono">start - end</span> · a lone timestamp = +60s</label>
+    <label class="lbl" for="rangesInput">One range per line, start – end. A single timestamp means 60 seconds</label>
     <textarea id="rangesInput" class="field mono" rows="3" spellcheck="false">00:04:45 - 00:05:45</textarea>
+    <div class="timeline" aria-label="Ranges shown on the video timeline">
+      <div class="tl-track" id="tlTrack"></div>
+      <div class="tl-scale mono" id="tlScale"></div>
+    </div>
     <div class="chips">
-      <button class="chip" data-add="15">+15s clip</button>
-      <button class="chip" data-add="30">+30s clip</button>
-      <button class="chip" data-add="60">+60s clip</button>
-      <span class="chip-hint" id="rangesHint">Tip: tap a chapter above to fill its range.</span>
+      <button class="chip" data-add="15">+15s</button>
+      <button class="chip" data-add="30">+30s</button>
+      <button class="chip" data-add="60">+60s</button>
+      <span class="chip-hint" id="rangesHint">Click a timeline block to remove that range. Click a chapter above to add its range.</span>
     </div>
 
-    <div class="step-head"><span class="step-num">03</span><h2>Preset</h2></div>
+    <div class="sec-head"><span class="sec-num">03</span><h2>Preset</h2></div>
     <div class="presets" id="presets">
-      <button class="preset active" data-preset="reels"><span class="frame f916"></span><b>Reels / TikTok</b><small>9:16 · 1080p</small></button>
-      <button class="preset" data-preset="youtube"><span class="frame f169"></span><b>YouTube</b><small>16:9 · 1080p</small></button>
-      <button class="preset" data-preset="square"><span class="frame f11"></span><b>Square</b><small>1:1 · 1080p</small></button>
-      <button class="preset" data-preset="story"><span class="frame f45"></span><b>Story post</b><small>4:5 · 1080p</small></button>
-      <button class="preset" data-preset="original"><span class="frame forig"></span><b>Original</b><small>keep size</small></button>
+      <button class="preset active" data-preset="reels"><span class="frame f916"></span><b>Reels / TikTok</b><small class="mono">9:16 · 1080p</small></button>
+      <button class="preset" data-preset="youtube"><span class="frame f169"></span><b>YouTube</b><small class="mono">16:9 · 1080p</small></button>
+      <button class="preset" data-preset="square"><span class="frame f11"></span><b>Square</b><small class="mono">1:1 · 1080p</small></button>
+      <button class="preset" data-preset="story"><span class="frame f45"></span><b>Story post</b><small class="mono">4:5 · 1080p</small></button>
+      <button class="preset" data-preset="original"><span class="frame forig"></span><b>Original</b><small class="mono">Keep size</small></button>
     </div>
 
     <div class="grid3">
       <div><label class="lbl" for="qualitySel">Quality</label>
         <select id="qualitySel" class="field"><option>1080p</option><option>720p</option><option>480p</option><option>Original</option></select></div>
-      <div><label class="lbl" for="aspectSel">Aspect</label>
+      <div><label class="lbl" for="aspectSel">Aspect ratio</label>
         <select id="aspectSel" class="field"><option>9:16</option><option>16:9</option><option>1:1</option><option>4:5</option><option>Original</option></select></div>
       <div><label class="lbl" for="modeSel">Output</label>
-        <select id="modeSel" class="field"><option value="video">🎬 Video MP4</option><option value="audio">🎵 Audio MP3</option></select></div>
+        <select id="modeSel" class="field"><option value="video">Video MP4</option><option value="audio">Audio MP3</option></select></div>
       <div><label class="lbl" for="modelSel">Whisper model</label>
         <select id="modelSel" class="field"><option>tiny</option><option selected>base</option><option>small</option><option>medium</option><option>large-v3</option></select></div>
       <div><label class="lbl" for="langSel">Language</label>
@@ -121,7 +124,7 @@
         <select id="styleSel" class="field"><option>Bold</option><option>Neon</option><option>Clean</option><option>Minimal</option></select></div>
     </div>
 
-    <label class="lbl">Highlight colour</label>
+    <label class="lbl">Caption highlight colour</label>
     <div class="accents" id="accents">
       <button class="accent active" data-accent="yellow" style="--c:#ffe600" aria-label="Yellow"></button>
       <button class="accent" data-accent="orange" style="--c:#ff8a3d" aria-label="Orange"></button>
@@ -134,22 +137,24 @@
     <label class="lbl">Options</label>
     <div class="toggles" id="toggles">
       <label class="toggle"><input type="checkbox" id="tSubs" checked><span class="switch"></span>AI subtitles</label>
-      <label class="toggle"><input type="checkbox" id="tBurn" checked><span class="switch"></span>Burn captions in</label>
-      <label class="toggle"><input type="checkbox" id="tSrt"><span class="switch"></span>.SRT file</label>
-      <label class="toggle"><input type="checkbox" id="tVtt" checked><span class="switch"></span>.VTT file</label>
-      <label class="toggle"><input type="checkbox" id="tAss"><span class="switch"></span>Styled .ASS file</label>
+      <label class="toggle"><input type="checkbox" id="tBurn" checked><span class="switch"></span>Burn captions into video</label>
+      <label class="toggle"><input type="checkbox" id="tSrt"><span class="switch"></span>SRT file</label>
+      <label class="toggle"><input type="checkbox" id="tVtt" checked><span class="switch"></span>VTT file</label>
+      <label class="toggle"><input type="checkbox" id="tAss"><span class="switch"></span>Styled ASS file</label>
       <label class="toggle"><input type="checkbox" id="tThumb" checked><span class="switch"></span>Poster thumbnail</label>
       <label class="toggle"><input type="checkbox" id="tLoud"><span class="switch"></span>Loudness boost</label>
-      <label class="toggle"><input type="checkbox" id="tTranslate"><span class="switch"></span>Translate → English</label>
+      <label class="toggle"><input type="checkbox" id="tTranslate"><span class="switch"></span>Translate to English</label>
     </div>
 
     <label class="lbl" for="outdirInput">Output folder (on the PC server)</label>
     <input id="outdirInput" class="field mono" type="text" spellcheck="false">
 
-    <button id="goBtn" class="go-btn"><span class="go-shine"></span><span id="goLabel">✂ &nbsp;GENERATE CLIPS</span></button>
+    <button id="goBtn" class="go-btn">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>
+      <span id="goLabel">Generate clips</span></button>
 
     <div class="progress-wrap hidden" id="progressWrap">
-      <div class="progress-top"><span class="pulse-dot"></span><span id="statusText">Working…</span><b id="pctText">0%</b></div>
+      <div class="progress-top"><span class="status-sq"></span><span id="statusText">Working</span><b class="mono" id="pctText">0%</b></div>
       <div class="bar"><i id="barFill"></i></div>
       <button id="cancelBtn" class="mini-btn danger">Cancel job</button>
     </div>
@@ -157,23 +162,33 @@
 
   <!-- ======================= PREVIEW + LIBRARY ======================= -->
   <aside class="side">
-    <section class="panel preview-panel reveal" style="--d:.08s">
-      <div class="step-head"><span class="step-num">✦</span><h2>Caption preview</h2><span class="live-tag" id="liveTag">9:16</span></div>
-      <div class="phone" id="phoneFrame">
-        <div class="phone-screen">
+    <section class="panel preview-panel reveal">
+      <div class="sec-head"><span class="sec-num">04</span><h2>Preview</h2><span class="mono tag" id="liveTag">9:16</span></div>
+      <div class="monitor" id="phoneFrame">
+        <div class="monitor-screen">
           <img id="phoneThumb" alt="" class="hidden">
-          <div class="phone-ui"><i></i><i></i><i></i></div>
+          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+          <div class="safe-area"></div>
+          <div class="mon-top mono"><span>PREVIEW</span><span class="rec"><i></i><span id="tcReadout">00:00:00:00</span></span></div>
           <div class="karaoke" id="karaoke"></div>
-          <div class="phone-brand">CLIPFORGE</div>
         </div>
       </div>
-      <p class="hint" id="previewHint">Watch the words light up — this is your burned-in caption style, live.</p>
+      <div class="transport">
+        <button class="icon-btn" id="playBtn" title="Play or pause caption preview" aria-label="Play or pause preview">
+          <svg id="playIcon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 4.5v15l13-7.5Z"/></svg>
+          <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+        <span class="mono tc-range" id="tcRange">00:04:45 – 00:05:45</span>
+        <span class="hint-txt" id="previewHint">Burned-in caption style, playing live</span>
+      </div>
     </section>
 
-    <section class="panel reveal" style="--d:.14s">
-      <div class="step-head"><span class="step-num">▦</span><h2>Your clips</h2>
-        <button id="refreshBtn" class="mini-btn">↻ Refresh</button></div>
-      <div id="jobList" class="job-list"><div class="empty">No clips yet.<br>Forge your first one ✂️</div></div>
+    <section class="panel reveal">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Your clips</h2>
+        <button id="refreshBtn" class="mini-btn">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          Refresh</button></div>
+      <div id="jobList" class="job-list"><div class="empty">No clips yet. Generate a clip and it will appear here.</div></div>
     </section>
   </aside>
 </main>
@@ -181,25 +196,25 @@
 <!-- ======================= SETTINGS MODAL ======================= -->
 <div class="modal-backdrop hidden" id="settingsModal">
   <div class="modal">
-    <div class="step-head"><span class="step-num">⚙</span><h2>Connect & settings</h2>
+    <div class="sec-head"><span class="sec-num">06</span><h2>Settings and phone</h2>
       <button class="icon-btn" id="closeSettings" aria-label="Close">✕</button></div>
-    <p class="hint left">ClipForge processing runs on your PC. On this phone/browser, point the app at that PC — same Wi-Fi works, Tailscale/VPN also fine.</p>
+    <p class="hint-txt left">Processing runs on your PC. Point this app at that PC — same Wi-Fi works, a VPN such as Tailscale also works.</p>
     <label class="lbl" for="serverUrlInput">PC server address</label>
     <div class="row">
       <input id="serverUrlInput" class="field mono" type="url" placeholder="http://192.168.1.42:8765" spellcheck="false">
-      <button id="saveServerBtn" class="btn ghost">Save</button>
+      <button id="saveServerBtn" class="btn">Save</button>
     </div>
     <div class="qr-box">
       <img id="qrImg" alt="QR code to open ClipForge on your phone" class="hidden">
-      <div><b>Open on your phone</b><p class="hint left" id="qrHint">On the PC app, open Settings and scan this code with your phone camera.</p></div>
+      <div><b>Open on your phone</b><p class="hint-txt left" id="qrHint">On the PC, open Settings and scan this code with your phone camera.</p></div>
     </div>
     <div class="tools-status" id="toolsStatus"></div>
-    <p class="hint left">Needs <span class="mono">ffmpeg</span> on the PC. First subtitle run downloads the Whisper model once, then it works offline.</p>
+    <p class="hint-txt left">The PC needs ffmpeg on its PATH. The first subtitle run downloads the Whisper model once; after that it works offline.</p>
   </div>
 </div>
 
 <div id="toasts"></div>
-<footer class="foot">CLIPFORGE 2.0 · downloads · transcribes · captions · exports — 100% on your machine, nothing uploaded to the cloud.</footer>
+<footer class="foot">ClipForge runs locally on your machine. Nothing is uploaded to a cloud service.</footer>
 
 <script src="app.js"></script>
 </body>

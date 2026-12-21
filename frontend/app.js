@@ -44,41 +44,70 @@ const fmtDur = (s) => { if (!s) return ""; s = Math.round(s); const h = Math.flo
 const toSec = (ts) => ts.split(":").reduce((a, p) => a * 60 + +p, 0);
 const toTs = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`; };
 
-/* ---------- toasts + confetti ---------- */
+/* ---------- toasts ---------- */
 function toast(msg, kind = "") {
   const t = document.createElement("div"); t.className = "toast " + kind; t.textContent = msg;
   $("#toasts").appendChild(t);
   setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 380); }, 4200);
 }
-const confetti = (() => {
-  const cv = $("#confetti"), ctx = cv.getContext("2d"); let parts = [], raf = null;
-  const resize = () => { cv.width = innerWidth; cv.height = innerHeight; }; resize(); addEventListener("resize", resize);
-  function boom() {
-    const colors = ["#ff8a3d", "#ffb25e", "#ff5e7a", "#ffe600", "#3ddc97"];
-    for (let i = 0; i < 160; i++) parts.push({ x: innerWidth / 2 + (Math.random() - .5) * 320, y: innerHeight * .72,
-      vx: (Math.random() - .5) * 13, vy: -Math.random() * 13 - 4, s: 5 + Math.random() * 7, r: Math.random() * Math.PI,
-      vr: (Math.random() - .5) * .3, c: colors[i % colors.length], life: 1 });
-    if (!raf) tick();
-  }
-  function tick() {
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    parts = parts.filter((p) => p.life > 0 && p.y < cv.height + 30);
-    for (const p of parts) { p.x += p.vx; p.y += p.vy; p.vy += .32; p.vx *= .99; p.r += p.vr; p.life -= .008;
-      ctx.save(); ctx.globalAlpha = Math.max(p.life, 0); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
-      ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .62); ctx.restore(); }
-    raf = parts.length ? requestAnimationFrame(tick) : (ctx.clearRect(0, 0, cv.width, cv.height), null);
-  }
-  return { boom };
-})();
-
-/* ---------- karaoke caption preview ---------- */
+/* ---------- karaoke caption preview with transport timecode ---------- */
 const DEMO = "THIS IS WHERE THE MAGIC HAPPENS";
+let karaoke = { playing: true, i: 0, t0: performance.now(), pausedAt: 0 };
+function tcString(ms) {
+  const t = Math.floor(ms / 1000), f = Math.floor(ms % 1000 / 40);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${p(Math.floor(t / 3600))}:${p(Math.floor(t % 3600 / 60))}:${p(t % 60)}:${p(f)}`;
+}
 function buildKaraoke() {
   const box = $("#karaoke");
   box.innerHTML = DEMO.split(" ").map((w) => `<span class="w">${esc(w)}</span>`).join("");
-  const words = $$("#karaoke .w"); let i = 0;
+  const words = $$("#karaoke .w");
   clearInterval(box._t);
-  box._t = setInterval(() => { words.forEach((w, k) => w.classList.toggle("on", k === i)); i = (i + 1) % words.length; }, 420);
+  karaoke.t0 = performance.now(); karaoke.i = 0;
+  box._t = setInterval(() => {
+    if (!karaoke.playing) return;
+    words.forEach((w, k) => w.classList.toggle("on", k === karaoke.i));
+    const ro = $("#tcReadout"); if (ro) ro.textContent = tcString(performance.now() - karaoke.t0);
+    karaoke.i = (karaoke.i + 1) % words.length;
+  }, 420);
+}
+function setPlaying(on) {
+  karaoke.playing = on;
+  $("#playIcon").classList.toggle("hidden", on);
+  $("#pauseIcon").classList.toggle("hidden", !on);
+  if (on) karaoke.t0 = performance.now() - karaoke.pausedAt;
+  else karaoke.pausedAt = performance.now() - karaoke.t0;
+}
+$("#playBtn")?.addEventListener("click", () => setPlaying(!karaoke.playing));
+
+/* ---------- timeline strip: ranges as blocks on a ruler ---------- */
+function parseRangeLine(ln) {
+  const m = ln.trim().match(/^(\d+(?::\d+){0,2})\s*(?:[-–>]+\s*(\d+(?::\d+){0,2}))?\s*$/);
+  if (!m) return null;
+  const a = toSec(m[1]), b = m[2] ? toSec(m[2]) : a + 60;
+  return b > a ? { a, b, label: ln.trim() } : null;
+}
+function renderTimeline() {
+  const track = $("#tlTrack"), scale = $("#tlScale"); if (!track) return;
+  const lines = $("#rangesInput").value.split("\n");
+  const parsed = lines.map((ln, i) => ({ ...parseRangeLine(ln), i, raw: ln })).filter((r) => r.a !== undefined && r.a !== null);
+  const first = parsed[0];
+  $("#tcRange").textContent = first ? `${toTs(first.a)} – ${toTs(first.b)}` : "—";
+  if (!parsed.length) {
+    track.innerHTML = `<div class="tl-empty">No valid ranges</div>`;
+    scale.innerHTML = "";
+    return;
+  }
+  const max = Math.max(...parsed.map((r) => r.b));
+  track.innerHTML = parsed.map((r) =>
+    `<div class="tl-block" data-line="${r.i}" title="${esc(r.label)} — click to remove" style="left:${(r.a / max * 100).toFixed(2)}%;width:${Math.max((r.b - r.a) / max * 100, 1.5).toFixed(2)}%"><span class="mono">${esc(r.label)}</span></div>`).join("");
+  scale.innerHTML = `<span>00:00</span><span>${toTs(max / 2)}</span><span>${toTs(max)}</span>`;
+  $$("#tlTrack .tl-block").forEach((b) => b.addEventListener("click", () => {
+    const ta = $("#rangesInput"), ls = ta.value.split("\n");
+    ls.splice(+b.dataset.line, 1);
+    ta.value = ls.join("\n");
+    renderTimeline(); savePrefs();
+  }));
 }
 function accentCss(name) {
   return { yellow: "#ffe600", orange: "#ff8a3d", cyan: "#00e5ff", pink: "#ff4da6", green: "#00ffaa", white: "#ffffff" }[name] || "#ffe600";
@@ -86,16 +115,16 @@ function accentCss(name) {
 function updatePreview() {
   const asp = $("#aspectSel").value, style = $("#styleSel").value;
   const phone = $("#phoneFrame");
-  phone.className = "phone" + (asp === "16:9" ? " wide" : asp === "1:1" ? " square" : asp === "4:5" ? " story" : "");
-  $("#liveTag").textContent = asp === "Original" ? "ORIGINAL" : asp;
+  phone.className = "monitor" + (asp === "16:9" ? " wide" : asp === "1:1" ? " square" : asp === "4:5" ? " story" : "");
+  $("#liveTag").textContent = asp === "Original" ? "Original" : asp;
   const k = $("#karaoke");
   k.className = "karaoke" + (style === "Clean" ? " clean" : style === "Minimal" ? " minimal" : "");
   const accent = document.querySelector(".accent.active")?.dataset.accent || "yellow";
-  document.documentElement.style.setProperty("--accent", accentCss(accent));
-  $("#previewHint").textContent = style === "Clean" ? "Clean sentence captions — easy to read."
-    : style === "Minimal" ? "Minimal captions — small, low, out of the way."
-    : style === "Neon" ? "Neon captions — glowing accent colour, word by word."
-    : "Watch the words light up — this is your burned-in caption style, live.";
+  document.documentElement.style.setProperty("--cap", accentCss(accent));
+  $("#previewHint").textContent = style === "Clean" ? "Clean sentence captions, easy to read"
+    : style === "Minimal" ? "Minimal captions — small and low in the frame"
+    : style === "Neon" ? "Neon captions in the highlight colour, word by word"
+    : "Burned-in caption style, playing live";
 }
 
 /* ---------- server status ---------- */
@@ -152,12 +181,12 @@ function setRanges(lines) {
   const ta = $("#rangesInput");
   const cur = ta.value.split("\n").filter((l) => l.trim());
   ta.value = [...cur.filter((l) => /^\s*\d/.test(l) && !lines.includes(l)), ...lines].join("\n");
-  savePrefs();
+  savePrefs(); renderTimeline();
 }
 $("#chaptersBtn").addEventListener("click", () => {
   const ch = state.meta?.chapters || []; if (!ch.length) return;
   $("#rangesInput").value = ch.map((c) => `${toTs(c.start_time)} - ${toTs(c.end_time)}`).join("\n");
-  savePrefs(); toast(`Split into ${ch.length} chapter clips.`);
+  savePrefs(); renderTimeline(); toast(`Split into ${ch.length} chapter clips`);
 });
 $$(".chip").forEach((c) => c.addEventListener("click", () => {
   const m = $("#rangesInput").value.match(/(\d+(?::\d+){0,2})/);
@@ -213,7 +242,7 @@ $$(".accent").forEach((a) => a.addEventListener("click", () => {
 }));
 ["modelSel", "langSel", "modeSel"].forEach((id) => $("#" + id).addEventListener("change", savePrefs));
 ["tSubs", "tBurn", "tSrt", "tVtt", "tAss", "tThumb", "tLoud", "tTranslate"].forEach((id) => $("#" + id).addEventListener("change", savePrefs));
-$("#rangesInput").addEventListener("input", savePrefs);
+$("#rangesInput").addEventListener("input", () => { savePrefs(); renderTimeline(); });
 $("#urlInput").addEventListener("input", savePrefs);
 $("#outdirInput").addEventListener("input", savePrefs);
 
@@ -237,14 +266,14 @@ function collectCfg() {
 $("#goBtn").addEventListener("click", async () => {
   const cfg = collectCfg();
   if (!cfg.url && !cfg.local_path) return toast(state.source === "upload" ? "Upload a video first." : "Add a link or file first.", "err");
-  const btn = $("#goBtn"); btn.disabled = true; $("#goLabel").textContent = "WORKING…";
+  const btn = $("#goBtn"); btn.disabled = true; $("#goLabel").textContent = "Working";
   $("#progressWrap").classList.remove("hidden"); setProgress(2, "Queueing…");
   try {
     const job = await api("/api/jobs", { method: "POST", body: JSON.stringify(cfg) });
     state.activeJob = job.id; pollJob(job.id);
     toast("Job started — watch it forge below.", "ok");
   } catch (e) {
-    toast(e.message, "err"); btn.disabled = false; $("#goLabel").innerHTML = "✂ &nbsp;GENERATE CLIPS";
+    toast(e.message, "err"); btn.disabled = false; $("#goLabel").textContent = "Generate clips";
     $("#progressWrap").classList.add("hidden");
   }
 });
@@ -259,7 +288,7 @@ async function pollJob(id) {
       const j = await api("/api/jobs/" + id);
       setProgress(j.progress, j.label || j.status);
       if (j.status === "done") {
-        confetti.boom(); toast(`Done! ${j.files.filter(f => ["mp4", "mp3"].includes(f.kind)).length} clip(s) ready below.`, "ok");
+        toast(`Done — ${j.files.filter(f => ["mp4", "mp3"].includes(f.kind)).length} clip(s) ready in your library`, "ok");
         finishBtn(); refreshJobs(); return;
       }
       if (j.status === "error") { toast("Error: " + (j.error || "job failed"), "err"); finishBtn(); refreshJobs(); return; }
@@ -269,7 +298,7 @@ async function pollJob(id) {
   }
 }
 function finishBtn() {
-  const btn = $("#goBtn"); btn.disabled = false; $("#goLabel").innerHTML = "✂ &nbsp;GENERATE CLIPS";
+  const btn = $("#goBtn"); btn.disabled = false; $("#goLabel").textContent = "Generate clips";
   setTimeout(() => $("#progressWrap").classList.add("hidden"), 2600);
 }
 $("#cancelBtn").addEventListener("click", async () => {
@@ -283,7 +312,7 @@ async function refreshJobs() {
   let jobs = [];
   try { jobs = await api("/api/jobs?limit=30"); } catch { return; }
   const box = $("#jobList");
-  if (!jobs.length) { box.innerHTML = `<div class="empty">No clips yet.<br>Forge your first one ✂️</div>`; return; }
+  if (!jobs.length) { box.innerHTML = `<div class="empty">No clips yet. Generate a clip and it will appear here.</div>`; return; }
   box.innerHTML = jobs.map((j) => {
     const poster = (j.files || []).find((f) => f.kind === "jpg");
     const fileRows = (j.files || []).map((f) => {
@@ -291,19 +320,20 @@ async function refreshJobs() {
       const visual = f.kind === "mp4"
         ? `<video controls preload="metadata" playsinline ${poster ? `poster="${API}/api/jobs/${j.id}/files/${encodeURIComponent(poster.name)}"` : ""} src="${url}"></video>`
         : f.kind === "jpg" ? `<img class="thumb" src="${url}" alt="">`
-        : `<div class="fi">${f.kind === "mp3" ? "🎵" : "📄"}</div>`;
+        : `<div class="fi">${esc(f.kind.toUpperCase())}</div>`;
       const dl = f.kind === "srt" || f.kind === "vtt" || f.kind === "ass" || f.kind === "jpg";
       return `<div class="file">${visual}<div class="file-meta"><div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>
         <div class="file-sub">${esc(f.kind.toUpperCase())} · ${fmtSize(f.size)}</div></div>
-        <a class="dl" href="${url}" download>⬇ ${dl ? "Save" : "Get clip"}</a></div>`;
+        <a class="dl" href="${url}" download>Download</a></div>`;
     }).join("");
     const when = j.created_at ? new Date(j.created_at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
-    return `<article class="job"><div class="job-head"><span class="job-state st-${j.status}">${j.status === "running" ? "forging" : j.status}</span>
+    const stateLabel = j.status === "running" ? "Forging" : j.status.charAt(0).toUpperCase() + j.status.slice(1);
+    return `<article class="job"><div class="job-head"><span class="job-state st-${j.status}">${stateLabel}</span>
       <span class="job-label">${esc(j.label || "")}</span><span class="file-sub">${when}</span></div>
       ${j.status === "running" || j.status === "queued" ? `<div class="bar"><i style="width:${j.progress}%"></i></div>` : ""}
       ${j.error ? `<div class="job-err">${esc(j.error.slice(0, 300))}</div>` : ""}
       <div class="files">${fileRows}</div>
-      <div class="job-actions"><button class="mini-btn" data-copy="${esc(j.cfg?.outdir || "")}">📋 Copy output folder</button>
+      <div class="job-actions"><button class="mini-btn" data-copy="${esc(j.cfg?.outdir || "")}">Copy output folder</button>
       <button class="mini-btn danger" data-del="${j.id}">Delete ${j.files?.length ? "& files" : ""}</button></div></article>`;
   }).join("");
   $$("[data-copy]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard?.writeText(b.dataset.copy); toast("Output folder copied.", "ok"); }));
@@ -329,16 +359,9 @@ $("#saveServerBtn").addEventListener("click", () => {
   toast("Saved. Reloading app…", "ok"); setTimeout(() => location.reload(), 700);
 });
 
-/* ---------- button ripple ---------- */
-$$(".go-btn,.btn,.tab").forEach((el) => el.addEventListener("pointerdown", (e) => {
-  const r = el.getBoundingClientRect(), s = document.createElement("span"); s.className = "rip";
-  const d = Math.max(r.width, r.height); s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
-  el.append(s); setTimeout(() => s.remove(), 650);
-}));
-
 /* ---------- init ---------- */
 loadPrefs();
-buildKaraoke(); updatePreview(); refreshJobs(); checkStatus();
+buildKaraoke(); setPlaying(true); updatePreview(); renderTimeline(); refreshJobs(); checkStatus();
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
