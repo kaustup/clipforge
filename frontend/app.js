@@ -5,11 +5,16 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 
 /* ---------- API base: PC-served page uses its own origin; the phone app
-   (Capacitor/PWA-opened-offline) uses the saved PC address. ---------- */
+   (Capacitor, served from http://localhost inside the WebView) must use the
+   saved PC address — its own origin is the phone itself, never the server. ---------- */
+function isEmbeddedShell() {
+  return location.protocol === "capacitor:"
+    || (location.hostname === "localhost" && !location.port);
+}
 function apiBase() {
   const saved = (localStorage.getItem("cf_server") || "").replace(/\/$/, "");
   if (saved) return saved;
-  if (/^https?:$/.test(location.protocol)) return location.origin;
+  if (/^https?:$/.test(location.protocol) && !isEmbeddedShell()) return location.origin;
   return "http://127.0.0.1:8765";
 }
 const API = apiBase();
@@ -84,9 +89,20 @@ function cfToken() { try { return localStorage.getItem("cf_token") || ""; } catc
 async function api(path, opts = {}) {
   const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
   const t = cfToken(); if (t) headers["X-CF-Token"] = t;
-  const r = await fetch(API + path, { ...opts, headers, credentials: "same-origin" });
-  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
-  return r.json();
+  let r;
+  try {
+    r = await fetch(API + path, { ...opts, headers, credentials: "same-origin" });
+  } catch {
+    throw new Error(`Can't reach ClipForge at ${API}. Is the PC server running — and is that your PC's address (not this phone)? Check Settings → PC server address.`);
+  }
+  const raw = await r.text();
+  let data = null;
+  try { data = JSON.parse(raw); } catch {}
+  if (!r.ok) throw new Error((data && data.detail) || r.statusText || `Request failed (${r.status})`);
+  if (data === null) {
+    throw new Error(`Wrong address: ${API} answered with a web page, not ClipForge. Set your PC's ClipForge address in Settings (gear icon).`);
+  }
+  return data;
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtSize = (n) => n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
@@ -95,7 +111,11 @@ const toSec = (ts) => ts.split(":").reduce((a, p) => a * 60 + +p, 0);
 const toTs = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}`; };
 
 /* ---------- toasts ---------- */
+let lastToast = "", lastToastAt = 0;
 function toast(msg, kind = "") {
+  const now = Date.now();
+  if (msg === lastToast && now - lastToastAt < 3000) return;  // no toast spam on retry loops
+  lastToast = msg; lastToastAt = now;
   const t = document.createElement("div"); t.className = "toast " + kind; t.textContent = msg;
   $("#toasts").appendChild(t);
   setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 380); }, 4200);
@@ -196,7 +216,11 @@ async function checkStatus() {
     return s;
   } catch {
     pill.classList.remove("ok"); txt.textContent = "server unreachable";
-    $("#toolsStatus").innerHTML = `<div class="tool-row"><span>server</span><b class="bad">unreachable — ${esc(API)}</b></div>`;
+    $("#toolsStatus").innerHTML = `<div class="tool-row"><span>server (current address)</span><b class="bad mono">${esc(API)}</b></div>`
+      + `<div class="tool-row"><span>fix</span><b>Set the PC's ClipForge address above${cfToken() ? " (token saved ✓)" : " + token"}</b></div>`;
+    if (isEmbeddedShell() && !localStorage.getItem("cf_server")) {
+      toast(`Phone app has no PC address yet — tap the gear, set the server address${cfToken() ? "" : " and token"}.`, "err");
+    }
     return null;
   }
 }
@@ -337,9 +361,11 @@ function setProgress(p, label) {
   if (label) $("#statusText").textContent = label;
 }
 async function pollJob(id) {
+  let failures = 0;
   while (true) {
     try {
       const j = await api("/api/jobs/" + id);
+      failures = 0;
       setProgress(j.progress, j.label || j.status);
       if (j.status === "done") {
         toast(`Done — ${j.files.filter(f => ["mp4", "mp3"].includes(f.kind)).length} clip(s) saved to your Library vault`, "ok");
@@ -347,7 +373,12 @@ async function pollJob(id) {
       }
       if (j.status === "error") { toast("Error: " + (j.error || "job failed"), "err"); finishBtn(); refreshJobs(); return; }
       if (j.status === "cancelled") { toast("Job cancelled."); finishBtn(); refreshJobs(); return; }
-    } catch (e) { /* transient network blip — keep polling */ }
+    } catch (e) {
+      if (++failures >= 8) {  // server gone or wrong address — say so once, stop hammering
+        toast("Lost the PC server: " + e.message, "err");
+        finishBtn(); refreshJobs(); return;
+      }
+    }
     await new Promise((r) => setTimeout(r, 900));
   }
 }

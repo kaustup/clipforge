@@ -162,8 +162,9 @@ async def guard(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["capacitor://localhost", "http://localhost", "https://localhost",
-                   "http://127.0.0.1:8765"],
+    # Private/local origins only (any port on this PC's addresses + the Capacitor
+    # shell). The Host allowlist in `guard` still blocks rebinding tricks.
+    allow_origin_regex=r"^(capacitor://localhost|https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?|https?://(10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|192\.168\.\d+\.\d+)(:\d+)?)$",
     allow_methods=["GET", "POST", "DELETE"],
     allow_headers=["Content-Type", "X-CF-Token"],
     allow_credentials=True,
