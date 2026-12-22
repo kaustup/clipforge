@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111113">
+<meta name="description" content="ClipForge — AI video clipper for PC &amp; Android. Paste a link + time ranges, get captioned clips ready to post. Everything runs locally on your machine.">
+<title>ClipForge — AI video clipper for PC &amp; Android</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar" id="topbar">
+  <a class="brand" href="#top">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="#3a3a40" stroke-width="2"/><path d="M12 10.5 L23 16 L12 21.5 Z" fill="#ff5c1a"/></svg>
+    <span class="wordmark">ClipForge</span>
+  </a>
+  <nav class="nav">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#library">Library</a>
+    <a href="#download">Download</a>
+  </nav>
+  <div class="nav-cta">
+    <a class="icon-link" href="https://github.com/kaustup/clipforge" target="_blank" rel="noopener" aria-label="ClipForge on GitHub">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 .5A11.5 11.5 0 0 0 .5 12a11.5 11.5 0 0 0 7.86 10.93c.58.11.79-.25.79-.55v-2c-3.2.7-3.87-1.54-3.87-1.54-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11 11 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.24 2.76.12 3.05.74.81 1.18 1.83 1.18 3.09 0 4.41-2.68 5.38-5.24 5.67.41.36.78 1.05.78 2.12v3.15c0 .3.2.67.8.55A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+    </a>
+    <a class="btn btn-primary btn-sm" href="#download">Get ClipForge</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- ======================= HERO ======================= -->
+  <section class="hero">
+    <div class="hero-copy reveal">
+      <div class="eyebrow mono"><span class="pulse-dot"></span> 100% LOCAL · NO CLOUD · NO UPLOADS</div>
+      <h1>Paste a link.<br>Forge <span class="accent-word">scroll-stopping</span> clips.</h1>
+      <p class="lede">ClipForge downloads the exact seconds you pick, transcribes them on your own PC with Whisper, burns in animated captions, and exports ready-to-post videos for Reels, TikTok, Shorts and more.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/kaustup/clipforge/releases/latest/download/ClipForge.exe">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+          Download for Windows</a>
+        <a class="btn btn-ghost" href="https://github.com/kaustup/clipforge/releases/latest/download/ClipForge.apk">Android APK</a>
+      </div>
+      <div class="hero-meta mono">Free &amp; open source · Windows 10/11 · Android</div>
+      <div class="hero-stats">
+        <div><b>4</b><span>caption styles</span></div>
+        <div><b>13</b><span>languages</span></div>
+        <div><b>0</b><span>files uploaded anywhere</span></div>
+      </div>
+    </div>
+
+    <div class="hero-demo reveal" style="--d:.12s">
+      <div class="monitor">
+        <div class="monitor-screen">
+          <div class="demo-gradient"></div>
+          <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+          <div class="safe-area"></div>
+          <div class="mon-top mono"><span>PREVIEW</span><span class="rec"><i></i><span id="tcReadout">00:00:00:00</span></span></div>
+          <div class="karaoke" id="karaoke"></div>
+          <div class="demo-chips mono"><span>9:16</span><span>1080p</span><span>Bold captions</span></div>
+        </div>
+      </div>
+      <div class="demo-card mono">
+        <div class="demo-line"><span class="ok">●</span> Downloading section…</div>
+        <div class="demo-line"><span class="ok">●</span> Transcribing with Whisper</div>
+        <div class="demo-line"><span class="ok">●</span> Rendering 1080×1920 MP4</div>
+        <div class="demo-bar"><i id="demoBarFill"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= FEATURES ======================= -->
+  <section class="section" id="features">
+    <div class="sec-head reveal"><span class="sec-num mono">01</span><h2>Everything between link and post</h2></div>
+    <div class="feat-grid">
+      <article class="feat reveal">
+        <div class="feat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg></div>
+        <h3>Precision ranges</h3>
+        <p>One range per line, tap a chapter to fill it, split whole videos by chapter, or grab +15/+30/+60s chips. A live timeline shows every cut before you forge.</p>
+      </article>
+      <article class="feat reveal" style="--d:.06s">
+        <div class="feat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15h4M13 15h5M6 11h7"/></svg></div>
+        <h3>AI captions that pop</h3>
+        <p>Whisper transcribes locally in 13 languages (auto-detect + translate-to-English). Four styles — Bold word-highlight, Neon glow, Clean, Minimal — in six highlight colours, with SRT/VTT/ASS sidecars.</p>
+      </article>
+      <article class="feat reveal" style="--d:.12s">
+        <div class="feat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg></div>
+        <h3>Every platform preset</h3>
+        <p>Reels/TikTok 9:16, YouTube 16:9, Square 1:1, Story 4:5 or Original — at 1080p/720p/480p, with a live caption preview that morphs to the aspect you pick.</p>
+      </article>
+      <article class="feat reveal">
+        <div class="feat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg></div>
+        <h3>Link, upload, or local file</h3>
+        <p>Any yt-dlp source, drag-and-drop upload, or a file path on your PC — with thumbnail + chapter info pulled automatically before you cut.</p>
+      </article>
+      <article class="feat reveal" style="--d:.06s">
+        <div class="feat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <h3>Audio mode &amp; extras</h3>
+        <p>MP3 export for podcasts and voice notes, loudness normalisation, poster thumbnails, and a cancellable job queue for batch clipping.</p>
+      </article>
+      <article class="feat reveal" style="--d:.12s">
+        <div class="feat-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <h3>Private by design</h3>
+        <p>The PC server is token-secured, output folders are confined to your home directory, and nothing ever leaves your machine. Your Wi-Fi is the boundary.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================= HOW ======================= -->
+  <section class="section" id="how">
+    <div class="sec-head reveal"><span class="sec-num mono">02</span><h2>Three steps, zero uploads</h2></div>
+    <div class="steps">
+      <div class="step reveal"><span class="step-num mono">1</span><h3>Paste + pick ranges</h3><p class="mono">00:04:45 - 00:05:45</p><p>Drop in a YouTube link (or any yt-dlp source), upload a file, or point at a local video. Set one or many time ranges.</p></div>
+      <div class="step reveal" style="--d:.08s"><span class="step-num mono">2</span><h3>Forge</h3><p>ClipForge downloads just those sections, transcribes with Whisper, and renders with your preset and caption style on your PC.</p></div>
+      <div class="step reveal" style="--d:.16s"><span class="step-num mono">3</span><h3>Post</h3><p>Exported MP4s land in your output folder — and in your Library vault — formatted and captioned, ready to upload anywhere.</p></div>
+    </div>
+  </section>
+
+  <!-- ======================= LIBRARY ======================= -->
+  <section class="section" id="library">
+    <div class="sec-head reveal"><span class="sec-num mono">03</span><h2>A vault for every clip you ever cut</h2></div>
+    <div class="vault reveal">
+      <div class="vault-copy">
+        <p>Every finished clip is kept in a local vault on your PC with a checksum manifest and a snapshot of the exact settings that made it. Delete the file in your output folder? Your Library still plays it. Want it again in a different size? <b>Re-run</b> it from the snapshot — same source, ranges and style.</p>
+        <ul class="vault-list">
+          <li><b>Survives deletions</b> — vault copies outlive the output folder</li>
+          <li><b>Re-cut anytime</b> — one click re-runs the original job</li>
+          <li><b>Search &amp; filter</b> — titles, links, video/audio, missing originals</li>
+          <li><b>Verified local</b> — SHA-256 on every file, all stored on your disk</li>
+        </ul>
+      </div>
+      <div class="vault-ui mono">
+        <div class="vault-row"><span class="vault-name">podcast_ep12_00-12-40-00-13-40.mp4</span><span class="badge ok">vault copy ✓</span></div>
+        <div class="vault-row"><span class="vault-name">interview_highlight_01-02-10-01-02-55.mp4</span><span class="badge warn">original deleted · safe</span></div>
+        <div class="vault-row"><span class="vault-name">stream_moment_02-44-00-02-44-30.mp3</span><span class="badge ok">vault copy ✓</span></div>
+        <div class="vault-row dim"><span>↻ Re-run from snapshot — same source, ranges &amp; preset</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= DOWNLOAD ======================= -->
+  <section class="section" id="download">
+    <div class="sec-head reveal"><span class="sec-num mono">04</span><h2>Get ClipForge</h2></div>
+    <div class="dl-grid">
+      <article class="dl-card reveal">
+        <div class="dl-platform mono">WINDOWS · PC APP</div>
+        <h3>ClipForge.exe</h3>
+        <p>Native desktop app with everything bundled — UI, server and yt-dlp. Just add ffmpeg on your PATH once (or drop it next to the exe).</p>
+        <a class="btn btn-primary" href="https://github.com/kaustup/clipforge/releases/latest/download/ClipForge.exe">Download .exe</a>
+        <p class="dl-note mono">winget install Gyan.FFmpeg · VC++ 2015–2022 runtime for subtitles</p>
+      </article>
+      <article class="dl-card reveal" style="--d:.08s">
+        <div class="dl-platform mono">ANDROID · PHONE REMOTE</div>
+        <h3>ClipForge.apk</h3>
+        <p>The phone app is a remote control: processing happens on your PC over your Wi-Fi (or Tailscale). Scan the QR in Settings to connect.</p>
+        <a class="btn btn-ghost" href="https://github.com/kaustup/clipforge/releases/latest/download/ClipForge.apk">Download .apk</a>
+        <p class="dl-note mono">Sideloading required — allow installs from your browser/files app</p>
+      </article>
+      <article class="dl-card reveal" style="--d:.16s">
+        <div class="dl-platform mono">BROWSER · PWA</div>
+        <h3>Right from your phone</h3>
+        <p>No install at all: open the PC's ClipForge address on your phone browser and add it to your home screen when prompted.</p>
+        <a class="btn btn-ghost" href="https://github.com/kaustup/clipforge" target="_blank" rel="noopener">View source &amp; build guide</a>
+        <p class="dl-note mono">Python 3.12 + ffmpeg to run the server yourself</p>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="foot-brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1.5" y="1.5" width="29" height="29" rx="6" fill="none" stroke="#3a3a40" stroke-width="2"/><path d="M12 10.5 L23 16 L12 21.5 Z" fill="#ff5c1a"/></svg>
+    <span>ClipForge</span>
+  </div>
+  <p class="mono">Runs locally on your machine. Nothing is uploaded to a cloud service.</p>
+  <p class="mono faint">© <span id="year"></span> ClipForge · <a href="https://github.com/kaustup/clipforge" target="_blank" rel="noopener">github.com/kaustup/clipforge</a></p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
