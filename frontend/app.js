@@ -33,6 +33,53 @@ function loadPrefs() {
   if (prefs.accent) $$(".accent").forEach((a) => a.classList.toggle("active", a.dataset.accent === prefs.accent));
   if (prefs.preset) $$(".preset").forEach((p) => p.classList.toggle("active", p.dataset.preset === prefs.preset));
 }
+
+/* ---------- appearance preferences (Settings → Appearance) ---------- */
+const UI_PREF = "cf_ui_prefs";
+let uiPrefs = {};
+try { uiPrefs = JSON.parse(localStorage.getItem(UI_PREF) || "{}"); } catch { uiPrefs = {}; }
+function saveUiPrefs() { try { localStorage.setItem(UI_PREF, JSON.stringify(uiPrefs)); } catch {} }
+function resolvedTheme() {
+  if (uiPrefs.theme === "light" || uiPrefs.theme === "dark") return uiPrefs.theme;
+  return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+function applyUi() {
+  const root = document.documentElement;
+  const theme = resolvedTheme();
+  root.dataset.theme = theme;
+  if (uiPrefs.accent) root.style.setProperty("--accent", uiPrefs.accent);
+  if (uiPrefs.accentInk) root.style.setProperty("--accent-ink", uiPrefs.accentInk);
+  root.dataset.density = uiPrefs.density === "compact" ? "compact" : "comfortable";
+  root.dataset.motion = uiPrefs.motion === "reduced" ? "reduced" : "full";
+  root.dataset.splash = uiPrefs.splash === false ? "off" : "on";
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = theme === "light" ? "#f2f2f4" : "#111113";
+  if (uiPrefs.motion === "reduced") window.__cfReduced = true;
+}
+function syncAppearanceControls() {
+  $$("#themeSeg .seg").forEach((b) => b.classList.toggle("active", b.dataset.theme === (uiPrefs.theme || "dark")));
+  $$(".uaccent").forEach((b) => b.classList.toggle("active",
+    (uiPrefs.accent || "#ff5c1a").toLowerCase() === (b.dataset.uaccent || "").toLowerCase()));
+  const d = $("#densitySel"); if (d) d.value = uiPrefs.density === "compact" ? "compact" : "comfortable";
+  const m = $("#motionSel"); if (m) m.value = uiPrefs.motion === "reduced" ? "reduced" : "full";
+  const s = $("#splashToggle"); if (s) s.checked = uiPrefs.splash !== false;
+}
+$$("#themeSeg .seg").forEach((b) => b.addEventListener("click", () => {
+  uiPrefs.theme = b.dataset.theme; saveUiPrefs(); applyUi(); syncAppearanceControls();
+  toast(b.dataset.theme === "auto" ? "Theme follows your system." : `Theme: ${b.dataset.theme}`, "ok");
+}));
+$$(".uaccent").forEach((b) => b.addEventListener("click", () => {
+  uiPrefs.accent = b.dataset.uaccent; uiPrefs.accentInk = b.dataset.uink;
+  saveUiPrefs(); applyUi(); syncAppearanceControls();
+}));
+$("#densitySel")?.addEventListener("change", (e) => { uiPrefs.density = e.target.value; saveUiPrefs(); applyUi(); });
+$("#motionSel")?.addEventListener("change", (e) => {
+  uiPrefs.motion = e.target.value; saveUiPrefs(); applyUi();
+  window.__cfReduced = e.target.value === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+});
+$("#splashToggle")?.addEventListener("change", (e) => { uiPrefs.splash = e.target.checked; saveUiPrefs(); applyUi(); });
+matchMedia("(prefers-color-scheme: light)").addEventListener?.("change", () => { if (!uiPrefs.theme || uiPrefs.theme === "auto") applyUi(); });
+applyUi();
 function cfToken() { try { return localStorage.getItem("cf_token") || ""; } catch { return ""; } }
 async function api(path, opts = {}) {
   const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
@@ -462,6 +509,7 @@ addEventListener("keydown", (e) => { if (e.key === "Escape") { closePlayer(); $(
 $("#settingsBtn").addEventListener("click", () => {
   $("#settingsModal").classList.remove("hidden");
   $("#serverUrlInput").value = localStorage.getItem("cf_server") || API;
+  syncAppearanceControls();
   checkStatus();
 });
 $("#closeSettings").addEventListener("click", () => $("#settingsModal").classList.add("hidden"));
@@ -485,8 +533,13 @@ $("#settingsBtn").addEventListener("click", () => {
 (function runSplash() {
   const splash = $("#splash");
   if (!splash) { document.body.classList.add("ready"); return; }
+  const reduced = !!window.__cfReduced || uiPrefs.motion === "reduced";
+  if (uiPrefs.splash === false) {
+    splash.remove();
+    document.body.classList.add("ready");
+    return;
+  }
   document.body.classList.add("splashing");
-  const reduced = !!window.__cfReduced;
   const t0 = performance.now();
   const MIN = reduced ? 120 : 1150, MAX = reduced ? 200 : 2100;
   let done = false;

@@ -21,6 +21,19 @@ try {
   }
 } catch (e) { /* private mode etc. — cookie flow still works on this PC */ }
 window.__cfReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* Apply saved appearance before first paint (no theme flash). */
+try {
+  const ui = JSON.parse(localStorage.getItem("cf_ui_prefs") || "{}");
+  const root = document.documentElement;
+  const theme = ui.theme === "light" || ui.theme === "dark" ? ui.theme
+    : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  root.dataset.theme = theme;
+  if (ui.accent) root.style.setProperty("--accent", ui.accent);
+  if (ui.accentInk) root.style.setProperty("--accent-ink", ui.accentInk);
+  if (ui.density === "compact") root.dataset.density = "compact";
+  if (ui.motion === "reduced" || ui.motion === "full") root.dataset.motion = ui.motion;
+  if (ui.splash === false) root.dataset.splash = "off";
+} catch (e) { /* defaults stand */ }
 </script>
 </head>
 <body>
@@ -266,6 +279,32 @@ window.__cfReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     <div class="sec-head"><span class="sec-num">07</span><h2>Settings and phone</h2>
       <button class="icon-btn" id="closeSettings" aria-label="Close">✕</button></div>
     <p class="hint-txt left">Processing runs on your PC. Point this app at that PC — same Wi-Fi works, a VPN such as Tailscale also works.</p>
+
+    <div class="sec-head" style="margin-top:18px"><span class="sec-num">A</span><h2>Appearance</h2></div>
+    <label class="lbl">Theme</label>
+    <div class="seg-row" id="themeSeg" role="tablist" aria-label="Theme">
+      <button class="seg active" data-theme="dark">Dark</button>
+      <button class="seg" data-theme="light">Light</button>
+      <button class="seg" data-theme="auto">Auto (system)</button>
+    </div>
+    <label class="lbl">Interface accent</label>
+    <div class="ui-accents" id="uiAccents">
+      <button class="uaccent active" data-uaccent="#ff5c1a" data-uink="#1a0d05" style="--c:#ff5c1a" aria-label="Signal orange"></button>
+      <button class="uaccent" data-uaccent="#2f7bff" data-uink="#04122b" style="--c:#2f7bff" aria-label="Blue"></button>
+      <button class="uaccent" data-uaccent="#9b5cff" data-uink="#150829" style="--c:#9b5cff" aria-label="Violet"></button>
+      <button class="uaccent" data-uaccent="#12b981" data-uink="#04251b" style="--c:#12b981" aria-label="Green"></button>
+      <button class="uaccent" data-uaccent="#ff4d7e" data-uink="#2b0715" style="--c:#ff4d7e" aria-label="Pink"></button>
+      <button class="uaccent" data-uaccent="#f5c518" data-uink="#241a02" style="--c:#f5c518" aria-label="Gold"></button>
+    </div>
+    <div class="grid3" style="margin-top:2px">
+      <div><label class="lbl" for="densitySel">Density</label>
+        <select id="densitySel" class="field"><option value="comfortable">Comfortable</option><option value="compact">Compact</option></select></div>
+      <div><label class="lbl" for="motionSel">Motion</label>
+        <select id="motionSel" class="field"><option value="full">Full animations</option><option value="reduced">Reduced</option></select></div>
+      <div><label class="lbl">Splash on open</label>
+        <label class="toggle" style="padding:12px 0 0;border:0"><input type="checkbox" id="splashToggle" checked><span class="switch"></span>Show logo intro</label></div>
+    </div>
+
     <label class="lbl" for="serverUrlInput">PC server address</label>
     <div class="row">
       <input id="serverUrlInput" class="field mono" type="url" placeholder="http://192.168.1.42:8765" spellcheck="false">
