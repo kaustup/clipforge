@@ -52,8 +52,19 @@ cd mobile-app; npm install; npm run apk    # → android\app\build\outputs\apk\d
   optional translate-to-English) in 4 styles — **Bold** word-highlight, **Neon** glow,
   **Clean**, **Minimal** — × 6 highlight colours, with SRT/VTT/styled-ASS sidecars
 - **Extras:** audio-only MP3 mode, loudness normalisation, poster thumbnails,
-  job queue with cancel, persistent clip library with in-app preview & download
-- **Phone connect:** QR code in Settings, server-address setting in the mobile app
+  job queue with cancel
+- **Library vault:** every finished clip is copied (hardlinked) into
+  `data/library/` with a SHA-256 manifest and a full snapshot of its settings.
+  Delete the file in the output folder and the Library still plays/downloads
+  it — or **Re-run** it to re-cut from the original source. Search, filter
+  (video/audio/original-deleted), sort, in-app player. Older clips found in
+  the output folder are imported automatically on startup.
+- **Security:** the server generates a per-install token (`data/.token`).
+  This PC connects automatically; phones/other browsers present the token
+  (the Settings QR code carries it, or paste it in Settings). Host-header
+  allowlist, locked CORS, home-confined output folders, upload type/size
+  limits, rate limiting, and security headers throughout.
+- **Phone connect:** QR code in Settings, server-address + token settings in the mobile app
 
 Alternative to the old form: `clipforge.py` now launches the PC app above —
 the engine lives in `core.py`, the server in `server.py`, the UI in `frontend/`.
@@ -62,7 +73,8 @@ the engine lives in `core.py`, the server in `server.py`, the UI in `frontend/`.
 
 ```
 core.py        engine: yt-dlp download-sections, faster-whisper, ASS/SRT/VTT, ffmpeg render
-server.py      FastAPI server (jobs, uploads, metadata, files) + LAN serving
+vault.py       local clip library: managed copies + SHA-256 index + job snapshots in data/library/
+server.py      FastAPI server (jobs, uploads, metadata, files, library) + LAN serving, token-secured
 frontend/      animated PWA UI (also the Capacitor webDir)
 desktop.py     PC app: local server + native Qt WebEngine window (browser fallback)
 clipforge.spec PyInstaller build for ClipForge.exe

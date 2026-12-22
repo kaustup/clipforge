@@ -11,8 +11,34 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>
+/* Bootstrap the access token once (?k= from the Settings QR code), then strip it from the URL. */
+try {
+  const k = new URLSearchParams(location.search).get("k");
+  if (k) {
+    localStorage.setItem("cf_token", k);
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
+} catch (e) { /* private mode etc. — cookie flow still works on this PC */ }
+window.__cfReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+</script>
 </head>
 <body>
+
+<!-- ======================= SPLASH / LOGO TRANSITION ======================= -->
+<div id="splash" role="status" aria-label="ClipForge is loading">
+  <div class="splash-inner">
+    <svg class="splash-mark" viewBox="0 0 64 64" aria-hidden="true">
+      <rect class="sm-frame" x="3" y="3" width="58" height="58" rx="12"/>
+      <path class="sm-play" d="M25 20 L45 32 L25 44 Z"/>
+      <circle class="sm-dot" cx="8" cy="8" r="2"/>
+    </svg>
+    <div class="splash-word" aria-hidden="true"><span>C</span><span>L</span><span>I</span><span>P</span><span>F</span><span>O</span><span>R</span><span>G</span><span>E</span></div>
+    <div class="splash-tag mono">FORGE · CUT · POST</div>
+    <div class="splash-bar"><i></i></div>
+  </div>
+  <div class="splash-skip mono">click to skip</div>
+</div>
 
 <header class="topbar">
   <div class="brand">
@@ -26,6 +52,9 @@
     </div>
   </div>
   <div class="top-actions">
+    <a class="nav-link" href="#library">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      Library <span class="nav-count mono" id="navCount"></span></a>
     <div class="status" id="serverPill"><span class="dot"></span><span id="serverPillText">Connecting</span></div>
     <button class="icon-btn" id="settingsBtn" title="Settings and phone connection" aria-label="Settings">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.63.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.65 0-1.27.37-1.51 1Z"/></svg>
@@ -183,20 +212,58 @@
       </div>
     </section>
 
-    <section class="panel reveal">
-      <div class="sec-head"><span class="sec-num">05</span><h2>Your clips</h2>
+    <section class="panel reveal" style="--d:.18s">
+      <div class="sec-head"><span class="sec-num">05</span><h2>Job queue</h2>
         <button id="refreshBtn" class="mini-btn">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
           Refresh</button></div>
-      <div id="jobList" class="job-list"><div class="empty">No clips yet. Generate a clip and it will appear here.</div></div>
+      <div id="jobList" class="job-list"><div class="empty">No jobs yet. Generate a clip and it will appear here — then live in your Library below.</div></div>
     </section>
   </aside>
 </main>
 
+<!-- ======================= LIBRARY ======================= -->
+<section class="panel library reveal" id="library" style="--d:.24s">
+  <div class="lib-head">
+    <div class="sec-head lib-title"><span class="sec-num">06</span><h2>Your library</h2></div>
+    <div class="lib-stats mono" id="libStats">—</div>
+  </div>
+  <p class="hint-txt left" style="margin-top:0">Every finished clip is kept in a local vault on this PC — even if you delete the file in the output folder. Play it, download it, or re-cut it from its saved settings.</p>
+  <div class="lib-tools">
+    <div class="lib-search">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="libSearch" type="search" placeholder="Search clips, titles or source links…" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="lib-filters" id="libFilters" role="tablist" aria-label="Filter library">
+      <button class="fchip active" data-kind="all">All</button>
+      <button class="fchip" data-kind="video">Video</button>
+      <button class="fchip" data-kind="audio">Audio</button>
+      <button class="fchip" data-kind="missing">Original deleted</button>
+      <button class="fchip" data-kind="gone">Vault missing</button>
+    </div>
+    <select id="libSort" class="field lib-sort" aria-label="Sort library">
+      <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+      <option value="name">Name A–Z</option><option value="size">Largest first</option>
+    </select>
+  </div>
+  <div id="libraryGrid" class="lib-grid"><div class="empty lib-empty">Loading your library…</div></div>
+</section>
+
+<!-- ======================= PLAYER MODAL ======================= -->
+<div class="modal-backdrop hidden" id="playerModal">
+  <div class="modal player-modal">
+    <div class="sec-head"><span class="sec-num">▶</span><h2 id="playerTitle">Clip</h2>
+      <button class="icon-btn" id="closePlayer" aria-label="Close player">✕</button></div>
+    <div class="player-stage" id="playerStage"></div>
+    <div class="player-meta mono" id="playerMeta"></div>
+    <div class="player-actions" id="playerActions"></div>
+  </div>
+</div>
+
 <!-- ======================= SETTINGS MODAL ======================= -->
 <div class="modal-backdrop hidden" id="settingsModal">
   <div class="modal">
-    <div class="sec-head"><span class="sec-num">06</span><h2>Settings and phone</h2>
+    <div class="sec-head"><span class="sec-num">07</span><h2>Settings and phone</h2>
       <button class="icon-btn" id="closeSettings" aria-label="Close">✕</button></div>
     <p class="hint-txt left">Processing runs on your PC. Point this app at that PC — same Wi-Fi works, a VPN such as Tailscale also works.</p>
     <label class="lbl" for="serverUrlInput">PC server address</label>
@@ -204,6 +271,12 @@
       <input id="serverUrlInput" class="field mono" type="url" placeholder="http://192.168.1.42:8765" spellcheck="false">
       <button id="saveServerBtn" class="btn">Save</button>
     </div>
+    <label class="lbl" for="tokenInput">Access token (phone app / other browser)</label>
+    <div class="row">
+      <input id="tokenInput" class="field mono" type="password" placeholder="Paste the token from the PC (data/.token)" spellcheck="false" autocomplete="off">
+      <button id="saveTokenBtn" class="btn">Save</button>
+    </div>
+    <p class="hint-txt left">On this PC the app connects automatically. Other devices need the token once — scanning the QR code below fills it in for you.</p>
     <div class="qr-box">
       <img id="qrImg" alt="QR code to open ClipForge on your phone" class="hidden">
       <div><b>Open on your phone</b><p class="hint-txt left" id="qrHint">On the PC, open Settings and scan this code with your phone camera.</p></div>
@@ -216,6 +289,10 @@
 <div id="toasts"></div>
 <footer class="foot">ClipForge runs locally on your machine. Nothing is uploaded to a cloud service.</footer>
 
+<script>
+/* Failsafe: never trap the app behind the splash if app.js fails to load. */
+setTimeout(() => { if (!document.body.classList.contains("ready")) { document.body.classList.add("ready"); document.getElementById("splash")?.remove(); } }, 3500);
+</script>
 <script src="app.js"></script>
 </body>
 </html>

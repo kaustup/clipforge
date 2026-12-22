@@ -33,8 +33,11 @@ function loadPrefs() {
   if (prefs.accent) $$(".accent").forEach((a) => a.classList.toggle("active", a.dataset.accent === prefs.accent));
   if (prefs.preset) $$(".preset").forEach((p) => p.classList.toggle("active", p.dataset.preset === prefs.preset));
 }
+function cfToken() { try { return localStorage.getItem("cf_token") || ""; } catch { return ""; } }
 async function api(path, opts = {}) {
-  const r = await fetch(API + path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+  const t = cfToken(); if (t) headers["X-CF-Token"] = t;
+  const r = await fetch(API + path, { ...opts, headers, credentials: "same-origin" });
   if (!r.ok) { let m = r.statusText; try { m = (await r.json()).detail || m; } catch {} throw new Error(m); }
   return r.json();
 }
@@ -133,7 +136,10 @@ async function checkStatus() {
   try {
     const s = await api("/api/status");
     pill.classList.add("ok"); txt.textContent = "PC server online";
-    if (!$("#outdirInput").value) $("#outdirInput").value = s.default_outdir || "";
+    try {
+      const cfg = await api("/api/config");
+      if (!$("#outdirInput").value && cfg.default_outdir) $("#outdirInput").value = cfg.default_outdir;
+    } catch { /* token not set yet on this device — outdir stays editable */ }
     $("#toolsStatus").innerHTML = Object.entries(s.tools).map(([k, v]) =>
       `<div class="tool-row"><span>${esc(k)}</span><b class="${v ? "ok" : "bad"}">${v ? "ready ✓" : "missing ✕"}</b></div>`).join("")
       + `<div class="tool-row"><span>server</span><b class="ok mono">${esc(API)}</b></div>`;
@@ -208,6 +214,7 @@ function uploadFile(file) {
   const bar = $("#uploadBar"); bar.classList.remove("hidden"); const fill = bar.querySelector("i");
   const xhr = new XMLHttpRequest();
   xhr.open("POST", API + "/api/uploads");
+  const tk = cfToken(); if (tk) xhr.setRequestHeader("X-CF-Token", tk);
   xhr.upload.onprogress = (e) => { if (e.lengthComputable) fill.style.width = Math.round(e.loaded / e.total * 100) + "%"; };
   xhr.onload = () => {
     try {
@@ -288,8 +295,8 @@ async function pollJob(id) {
       const j = await api("/api/jobs/" + id);
       setProgress(j.progress, j.label || j.status);
       if (j.status === "done") {
-        toast(`Done — ${j.files.filter(f => ["mp4", "mp3"].includes(f.kind)).length} clip(s) ready in your library`, "ok");
-        finishBtn(); refreshJobs(); return;
+        toast(`Done — ${j.files.filter(f => ["mp4", "mp3"].includes(f.kind)).length} clip(s) saved to your Library vault`, "ok");
+        finishBtn(); refreshJobs(); refreshLibrary(); return;
       }
       if (j.status === "error") { toast("Error: " + (j.error || "job failed"), "err"); finishBtn(); refreshJobs(); return; }
       if (j.status === "cancelled") { toast("Job cancelled."); finishBtn(); refreshJobs(); return; }
@@ -307,43 +314,149 @@ $("#cancelBtn").addEventListener("click", async () => {
   toast("Cancelling…");
 });
 
-/* ---------- library ---------- */
+/* ---------- job queue ---------- */
 async function refreshJobs() {
   let jobs = [];
   try { jobs = await api("/api/jobs?limit=30"); } catch { return; }
   const box = $("#jobList");
-  if (!jobs.length) { box.innerHTML = `<div class="empty">No clips yet. Generate a clip and it will appear here.</div>`; return; }
-  box.innerHTML = jobs.map((j) => {
-    const poster = (j.files || []).find((f) => f.kind === "jpg");
-    const fileRows = (j.files || []).map((f) => {
-      const url = `${API}/api/jobs/${j.id}/files/${encodeURIComponent(f.name)}`;
-      const visual = f.kind === "mp4"
-        ? `<video controls preload="metadata" playsinline ${poster ? `poster="${API}/api/jobs/${j.id}/files/${encodeURIComponent(poster.name)}"` : ""} src="${url}"></video>`
-        : f.kind === "jpg" ? `<img class="thumb" src="${url}" alt="">`
-        : `<div class="fi">${esc(f.kind.toUpperCase())}</div>`;
-      const dl = f.kind === "srt" || f.kind === "vtt" || f.kind === "ass" || f.kind === "jpg";
-      return `<div class="file">${visual}<div class="file-meta"><div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>
-        <div class="file-sub">${esc(f.kind.toUpperCase())} · ${fmtSize(f.size)}</div></div>
-        <a class="dl" href="${url}" download>Download</a></div>`;
-    }).join("");
+  if (!jobs.length) { box.innerHTML = `<div class="empty">No jobs yet. Generate a clip and it will appear here — then live in your Library below.</div>`; return; }
+  box.innerHTML = jobs.map((j, idx) => {
+    const nClips = (j.files || []).filter((f) => ["mp4", "mp3"].includes(f.kind)).length;
     const when = j.created_at ? new Date(j.created_at * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     const stateLabel = j.status === "running" ? "Forging" : j.status.charAt(0).toUpperCase() + j.status.slice(1);
-    return `<article class="job"><div class="job-head"><span class="job-state st-${j.status}">${stateLabel}</span>
+    return `<article class="job" style="--i:${idx}"><div class="job-head"><span class="job-state st-${j.status}">${stateLabel}</span>
       <span class="job-label">${esc(j.label || "")}</span><span class="file-sub">${when}</span></div>
       ${j.status === "running" || j.status === "queued" ? `<div class="bar"><i style="width:${j.progress}%"></i></div>` : ""}
       ${j.error ? `<div class="job-err">${esc(j.error.slice(0, 300))}</div>` : ""}
-      <div class="files">${fileRows}</div>
-      <div class="job-actions"><button class="mini-btn" data-copy="${esc(j.cfg?.outdir || "")}">Copy output folder</button>
-      <button class="mini-btn danger" data-del="${j.id}">Delete ${j.files?.length ? "& files" : ""}</button></div></article>`;
+      ${j.status === "done" ? `<div class="file-sub" style="margin-top:6px">${nClips} clip(s) vaulted in your Library</div>` : ""}
+      <div class="job-actions">${j.status === "running" || j.status === "queued" ? `<button class="mini-btn danger" data-cancel="${j.id}">Cancel</button>` : ""}
+      <button class="mini-btn" data-copy="${esc(j.cfg?.outdir || "")}">Copy output folder</button>
+      <button class="mini-btn danger" data-del="${j.id}">Remove job</button></div></article>`;
   }).join("");
   $$("[data-copy]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard?.writeText(b.dataset.copy); toast("Output folder copied.", "ok"); }));
+  $$("[data-cancel]").forEach((b) => b.addEventListener("click", async () => {
+    await api(`/api/jobs/${b.dataset.cancel}/cancel`, { method: "POST" }).catch(() => {});
+    toast("Cancelling…");
+  }));
   $$("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-    await api(`/api/jobs/${b.dataset.del}?files=true`, { method: "DELETE" }).catch(() => {});
+    await api(`/api/jobs/${b.dataset.del}`, { method: "DELETE" }).catch(() => {});
     refreshJobs();
   }));
 }
-$("#refreshBtn").addEventListener("click", refreshJobs);
-setInterval(async () => { if (document.querySelector(".st-running,.st-queued")) refreshJobs(); }, 4000);
+$("#refreshBtn").addEventListener("click", () => { refreshJobs(); refreshLibrary(); });
+setInterval(async () => { if (document.querySelector(".st-running,.st-queued")) { refreshJobs(); refreshLibrary(); } }, 4000);
+
+/* ---------- library vault ---------- */
+const libState = { q: "", kind: "all", sort: "newest", items: [] };
+const libFileUrl = (id, name) => `${API}/api/library/${id}/files/${encodeURIComponent(name)}`;
+function clipStateBadge(i) {
+  if (!i.managed_exists) return `<span class="badge bad">vault copy missing</span>`;
+  if (!i.original_exists) return `<span class="badge warn">original deleted · vault copy safe</span>`;
+  return `<span class="badge ok">vault copy ✓</span>`;
+}
+async function refreshLibrary() {
+  let data;
+  try {
+    const qs = new URLSearchParams(libState); 
+    data = await api("/api/library?" + qs.toString());
+  } catch { return; }
+  libState.items = data.items;
+  const s = data.stats;
+  $("#libStats").textContent = `${s.count} clip${s.count === 1 ? "" : "s"} · ${fmtSize(s.total_bytes)} vaulted locally` +
+    (s.vault_missing_original ? ` · ${s.vault_missing_original} original(s) deleted but kept` : "");
+  $("#navCount").textContent = s.count ? s.count : "";
+  const grid = $("#libraryGrid");
+  if (!data.items.length) {
+    grid.innerHTML = `<div class="empty lib-empty">${libState.q || libState.kind !== "all"
+      ? "No clips match that search/filter yet."
+      : "No clips yet — forge your first one above and it will be kept here forever (locally)."}</div>`;
+    return;
+  }
+  grid.innerHTML = data.items.map((i, idx) => {
+    const poster = i.poster ? `<img class="clip-poster" loading="lazy" src="${libFileUrl(i.id, i.poster)}" alt="">` : "";
+    const media = ["mp4", "mkv", "mov", "webm"].includes(i.kind)
+      ? (poster || `<video class="clip-poster" preload="metadata" playsinline muted src="${libFileUrl(i.id, i.name)}"></video>`)
+      : i.kind === "mp3" || i.kind === "m4a" || i.kind === "wav"
+        ? `<div class="clip-audio"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>`
+        : `<div class="clip-audio">${esc(i.kind.toUpperCase())}</div>`;
+    const rangeTxt = (i.ranges || []).map((r) => Array.isArray(r) ? r.join("–") : r).join(", ");
+    const when = i.created_at ? new Date(i.created_at * 1000).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
+    const metaBits = [rangeTxt, i.aspect, i.quality, i.source_type].filter(Boolean).join(" · ");
+    const canRerun = (i.ranges || []).length > 0;
+    return `<article class="clip-card" style="--i:${idx}">
+      <div class="clip-media">${media}<span class="clip-kind mono">${esc(i.kind.toUpperCase())}</span></div>
+      <div class="clip-body">
+        <div class="clip-name" title="${esc(i.name)}">${esc(i.title || i.name)}</div>
+        <div class="clip-file mono" title="${esc(i.name)}">${esc(i.name)}</div>
+        <div class="clip-meta mono">${esc(metaBits)}</div>
+        <div class="clip-sub mono">${fmtSize(i.size)} · ${when}</div>
+        <div class="clip-badges">${clipStateBadge(i)}<span class="badge ghost mono" title="SHA-256 of the vault copy">sha ${esc((i.sha256 || "").slice(0, 10))}…</span></div>
+        <div class="clip-actions">
+          ${i.managed_exists ? `<button class="mini-btn primary" data-play="${i.id}">Play</button><a class="mini-btn" href="${libFileUrl(i.id, i.name)}" download>Download</a>` : ""}
+          ${canRerun ? `<button class="mini-btn" data-rerun="${i.id}" title="Re-cut this clip from its saved source + ranges">↻ Re-run</button>` : ""}
+          <button class="mini-btn" data-copypath="${esc(i.original_path)}" title="Copy the original output path">Copy path</button>
+          <button class="mini-btn danger" data-libdel="${i.id}">Remove</button>
+        </div>
+      </div></article>`;
+  }).join("");
+  $$("[data-play]").forEach((b) => b.addEventListener("click", () => openPlayer(b.dataset.play)));
+  $$("[data-rerun]").forEach((b) => b.addEventListener("click", () => rerunClip(b.dataset.rerun, b)));
+  $$("[data-copypath]").forEach((b) => b.addEventListener("click", () => { navigator.clipboard?.writeText(b.dataset.copypath); toast("Original path copied.", "ok"); }));
+  $$("[data-libdel]").forEach((b) => b.addEventListener("click", async () => {
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Click again to remove vault copy"; setTimeout(() => { b.dataset.armed = ""; b.textContent = "Remove"; }, 3000); return; }
+    await api(`/api/library/${b.dataset.libdel}`, { method: "DELETE" }).catch(() => {});
+    toast("Removed from your local vault. The output-folder file was left untouched.", "ok");
+    refreshLibrary();
+  }));
+}
+async function rerunClip(id, btn) {
+  btn.disabled = true; const old = btn.textContent; btn.textContent = "Queueing…";
+  try {
+    const job = await api(`/api/library/${id}/rerun`, { method: "POST" });
+    state.activeJob = job.id;
+    $("#progressWrap").classList.remove("hidden"); setProgress(2, "Re-cutting from Library…");
+    $("#goBtn").disabled = true; $("#goLabel").textContent = "Working";
+    document.querySelector(".create")?.scrollIntoView({ behavior: window.__cfReduced ? "auto" : "smooth", block: "start" });
+    toast("Re-cut queued — same source, ranges and settings as the original.", "ok");
+    pollJob(job.id);
+  } catch (e) { toast(e.message, "err"); }
+  btn.disabled = false; btn.textContent = old;
+}
+let libSearchT = null;
+$("#libSearch").addEventListener("input", (e) => {
+  clearTimeout(libSearchT);
+  libSearchT = setTimeout(() => { libState.q = e.target.value.trim(); refreshLibrary(); }, 250);
+});
+$$("#libFilters .fchip").forEach((c) => c.addEventListener("click", () => {
+  $$("#libFilters .fchip").forEach((x) => x.classList.toggle("active", x === c));
+  libState.kind = c.dataset.kind; refreshLibrary();
+}));
+$("#libSort").addEventListener("change", (e) => { libState.sort = e.target.value; refreshLibrary(); });
+
+/* ---------- player modal ---------- */
+function openPlayer(id) {
+  const i = libState.items.find((x) => x.id === id); if (!i) return;
+  $("#playerTitle").textContent = i.title || i.name;
+  const url = libFileUrl(i.id, i.name);
+  $("#playerStage").innerHTML = i.kind === "mp3" || i.kind === "m4a" || i.kind === "wav"
+    ? `<audio controls autoplay src="${url}"></audio><div class="clip-audio big">${esc(i.kind.toUpperCase())}</div>`
+    : `<video controls autoplay playsinline src="${url}" ${i.poster ? `poster="${libFileUrl(i.id, i.poster)}"` : ""}></video>`;
+  $("#playerMeta").textContent = [i.name, fmtSize(i.size), i.aspect, i.quality,
+    (i.ranges || []).map((r) => Array.isArray(r) ? r.join("–") : r).join(", ")].filter(Boolean).join(" · ");
+  $("#playerActions").innerHTML = `<a class="btn" href="${url}" download>Download</a>
+    ${(i.ranges || []).length ? `<button class="btn" id="playerRerun">↻ Re-run this clip</button>` : ""}
+    <span class="hint-txt">${i.original_exists ? "Original file still in the output folder." : "Original was deleted — this vault copy is your surviving copy."}</span>`;
+  const rb = $("#playerRerun");
+  if (rb) rb.addEventListener("click", () => { closePlayer(); rerunClip(i.id, rb); });
+  $("#playerModal").classList.remove("hidden");
+}
+function closePlayer() {
+  $("#playerModal").classList.add("hidden");
+  $("#playerStage").innerHTML = "";  // stops playback/download
+}
+$("#closePlayer").addEventListener("click", closePlayer);
+$("#playerModal").addEventListener("click", (e) => { if (e.target === e.currentTarget) closePlayer(); });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { closePlayer(); $("#settingsModal").classList.add("hidden"); } });
 
 /* ---------- settings modal ---------- */
 $("#settingsBtn").addEventListener("click", () => {
@@ -358,10 +471,52 @@ $("#saveServerBtn").addEventListener("click", () => {
   if (v) localStorage.setItem("cf_server", v); else localStorage.removeItem("cf_server");
   toast("Saved. Reloading app…", "ok"); setTimeout(() => location.reload(), 700);
 });
+$("#saveTokenBtn").addEventListener("click", () => {
+  const v = $("#tokenInput").value.trim();
+  if (v) localStorage.setItem("cf_token", v); else localStorage.removeItem("cf_token");
+  toast(v ? "Token saved on this device. Reloading…" : "Token cleared.", "ok");
+  setTimeout(() => location.reload(), 700);
+});
+$("#settingsBtn").addEventListener("click", () => {
+  $("#tokenInput").placeholder = cfToken() ? "Token saved on this device ✓ (paste to replace)" : "Paste the token from the PC (data/.token)";
+});
+
+/* ---------- splash logo transition ---------- */
+(function runSplash() {
+  const splash = $("#splash");
+  if (!splash) { document.body.classList.add("ready"); return; }
+  document.body.classList.add("splashing");
+  const reduced = !!window.__cfReduced;
+  const t0 = performance.now();
+  const MIN = reduced ? 120 : 1150, MAX = reduced ? 200 : 2100;
+  let done = false;
+  function finish() {
+    if (done) return; done = true;
+    splash.classList.add("done");
+    document.body.classList.remove("splashing");
+    document.body.classList.add("ready");
+    setTimeout(() => splash.remove(), reduced ? 40 : 850);
+  }
+  function maybeFinish() {
+    const el = performance.now() - t0;
+    if (el >= MIN) finish();
+    else setTimeout(maybeFinish, MIN - el + 30);
+  }
+  setTimeout(maybeFinish, MIN);
+  setTimeout(finish, MAX);
+  const skip = () => finish();
+  splash.addEventListener("click", skip, { once: true });
+  addEventListener("keydown", skip, { once: true });
+})();
+
+/* ---------- scrolled topbar ---------- */
+addEventListener("scroll", () => {
+  document.querySelector(".topbar")?.classList.toggle("scrolled", scrollY > 8);
+}, { passive: true });
 
 /* ---------- init ---------- */
 loadPrefs();
-buildKaraoke(); setPlaying(true); updatePreview(); renderTimeline(); refreshJobs(); checkStatus();
+buildKaraoke(); setPlaying(true); updatePreview(); renderTimeline(); refreshJobs(); refreshLibrary(); checkStatus();
 if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
